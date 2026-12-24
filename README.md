@@ -4,8 +4,6 @@ Scheduled jobs for the [Express.js-Kusto](https://github.com/taxi-tabby/express.
 cron and fixed-interval jobs that run inside your server, do not overlap, never take the process down,
 and are waited for when the server stops. No changes to framework core.
 
-> **Status:** complete, but not published to npm yet.
-
 ## Setup
 
 Requires an Express.js-Kusto project with the extension system (`src/app/extensions/`) and Node.js 20 or later.
@@ -13,9 +11,6 @@ Requires an Express.js-Kusto project with the extension system (`src/app/extensi
 ```bash
 npm install @expressjs-kusto/schedule
 ```
-
-Until it is on npm, build the package yourself: in a clone of this repository run `npm install`,
-`npm run build` and `npm pack`, then `npm install <path to the .tgz>` in your project.
 
 ### 1. Define a job
 
