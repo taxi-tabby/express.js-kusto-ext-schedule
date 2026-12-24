@@ -1,6 +1,6 @@
 {
   "name": "@expressjs-kusto/schedule",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Scheduled jobs extension for the Express.js-Kusto framework — cron and interval jobs with overlap protection and graceful shutdown.",
   "keywords": [
     "express",
