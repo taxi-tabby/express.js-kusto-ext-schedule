@@ -77,6 +77,10 @@ process.on('SIGINT', shutdown);
 The order matters: `app.stop()` disconnects the database first, so everything that may still use it has to
 end before that. See [Shutdown](#shutdown).
 
+Have only one such function. If there are two, the faster one ends the process while the other still waits for your
+jobs. So if your project already handles `SIGTERM`, for example as the framework's docs show, change that code instead
+of adding this. If you use `@expressjs-kusto/socket`, take [the function for both](#with-expressjs-kustosocket).
+
 ## Jobs
 
 | Option | | Default |
@@ -222,6 +226,27 @@ async run({ isStopping }) {
 
 If you leave out step 3 of the setup, closing the server still stops the timers, but nothing waits for running
 jobs, and `app.stop()` takes the database away from them. So does `app.restart()`: call `jobs.stop()` before it.
+
+### With `@expressjs-kusto/socket`
+
+The [WebSocket extension](https://github.com/taxi-tabby/express.js-kusto-ext-socket) needs some time at the end too. This
+function waits for both. Use it instead of the one in step 3 and the one in the README of that extension:
+
+```typescript
+async function shutdown(): Promise<void> {
+    // Imported here and not at the top, so that `.env` has been loaded before the files are evaluated.
+    const { default: jobs } = await import('./app/extensions/schedule');
+    const { default: sockets } = await import('./app/extensions/socket');
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    await Promise.all([jobs.stop(), app.drain()]);
+    while (sockets.clientCount > 0) await wait(100);
+    await wait(1000); // for async `close` handlers that still need the database
+    await app.stop();
+    process.exit(0);
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+```
 
 ## Several instances
 
