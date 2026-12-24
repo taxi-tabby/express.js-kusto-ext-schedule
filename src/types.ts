@@ -165,7 +165,10 @@ export type RunResult =
     /** Did not run: the previous run has not ended, the lock hook said no, or the scheduler has stopped. */
     | { status: 'skipped'; reason: 'overlap' | 'locked' | 'stopped' };
 
-/** One entry of `status()`. Safe to send as JSON: errors are reduced to their message. */
+/**
+ * One entry of `status()`. Can be sent as JSON, but only to people who run the server: `error` is the
+ * message as it was thrown, and may name hosts, users or addresses.
+ */
 export interface JobStatus {
     name: string;
     /** The cron expression, or e.g. `every 10m`. */

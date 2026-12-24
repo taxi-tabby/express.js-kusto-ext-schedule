@@ -150,7 +150,8 @@ import jobs from '@app/extensions/schedule';
 
 const router = new ExpressRouter();
 
-// Protect this route: whoever reaches it can start jobs.
+// Protect this route: whoever reaches it can start jobs and read their error messages,
+// which may name hosts, users or addresses.
 router.GET(async (_req, res) => {
     res.json(jobs.status());
 });
