@@ -243,6 +243,9 @@ process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 ```
 
+With [`@expressjs-kusto/queue`](https://github.com/taxi-tabby/express.js-kusto-ext-queue) as well, take
+[the function for all three](https://github.com/taxi-tabby/express.js-kusto-ext-queue#with-other-extensions).
+
 ## Several instances
 
 **There is no built-in distributed lock.** Every instance of your server runs every job. If a job must run only
@@ -253,6 +256,10 @@ once, do one of these:
 ```typescript
 export default schedule({ enabled: process.env.RUN_JOBS === 'true', jobs });
 ```
+
+**Let the job add a task.** With [`@expressjs-kusto/queue`](https://github.com/taxi-tabby/express.js-kusto-ext-queue) a task that has the
+scheduled time as its id is added only once, although every instance runs the job. If the process that works on it dies,
+another one takes over. See [Periodic tasks](https://github.com/taxi-tabby/express.js-kusto-ext-queue#periodic-tasks).
 
 **Give a lock hook.** It is asked before each run, and returns `true` to run or `false` to skip. Let the
 instances claim each scheduled time in a place they share, for example a table with a unique key:
@@ -311,6 +318,7 @@ npm run build
 ## Related
 
 - [Express.js-Kusto](https://github.com/taxi-tabby/express.js-kusto): the framework
+- [@expressjs-kusto/queue](https://github.com/taxi-tabby/express.js-kusto-ext-queue): background tasks
 - [@expressjs-kusto/react](https://github.com/taxi-tabby/express.js-kusto-ext-react): React rendering extension
 
 ## License
