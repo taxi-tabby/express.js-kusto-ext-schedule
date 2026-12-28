@@ -17,6 +17,9 @@ export function schedule(options: ScheduleOptions): ScheduleExtension {
             scheduler.log = log;
             followServers(app, scheduler);
         },
+        async onShutdown({ graceMs }) {
+            await scheduler.stop(graceMs);
+        },
         start: () => scheduler.start(),
         stop: (graceMs) => scheduler.stop(graceMs),
         trigger: (name) => scheduler.trigger(name),
@@ -27,7 +30,8 @@ export function schedule(options: ScheduleOptions): ScheduleExtension {
 /**
  * Run the schedule while a server of `app` is listening. The framework has no hook for either end, but
  * it listens with `app.listen`, and to stop, drain or restart it calls `server.close`. That can be late:
- * `Core.stop()` disconnects the database before it, which is why users are told to call `stop()` first.
+ * `Core.stop()` disconnects the database before it, which is why `stop()` has to come first: core 0.7.0
+ * does that through `onShutdown`, and in older projects the users do.
  */
 function followServers(app: Express, scheduler: Scheduler): void {
     const listening = new Set<Server>();
