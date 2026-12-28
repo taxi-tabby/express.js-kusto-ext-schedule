@@ -55,14 +55,14 @@ connection keeps the build from ending.
 
 ### 3. Wait for running jobs when the server stops
 
-With core 0.7.0 or later there is nothing to add if your `src/index.ts` calls `app.shutdown()` when it gets a stop signal, as
-in every project created since then. It waits for your jobs, together with the running requests and all other extensions, and
+With core 0.7.0 and version 0.2.0 of this extension, or later ones, there is nothing to add if your `src/index.ts` calls
+`app.shutdown()` when it gets a stop signal, as in every project created since then. It waits for your jobs, together with the running requests and all other extensions, and
 disconnects the database last. In development (`NODE_ENV=development`) that file ends at once instead.
 
-If `src/index.ts` was made by an older version, replace its shutdown function, or add
+If `src/index.ts` was made by an older core, first update this extension to 0.2.0 or later, then replace its shutdown function, or add
 [the current one](https://github.com/taxi-tabby/express.js-kusto/blob/main/docs/01-core-architecture.md#서버-수명-keep-alive-와-종료-드레인).
 
-With core 0.6 or earlier see [Older cores](#older-cores).
+With core 0.6 or earlier, or version 0.1.0 of this extension, see [Older versions](#older-versions).
 
 ## Jobs
 
@@ -210,9 +210,12 @@ async run({ isStopping }) {
 Without step 3 of the setup, closing the server still stops the timers, but nothing waits for running jobs, and
 `app.stop()` takes the database away from them. So does `app.restart()`: call `jobs.stop()` before it.
 
-### Older cores
+<a id="with-expressjs-kustosocket"></a>
 
-Core 0.6 and earlier installs no signal handlers and has no `app.shutdown()`. Add this to the end of `src/index.ts`:
+### Older versions
+
+Core 0.6 and earlier installs no signal handlers and has no `app.shutdown()`, and version 0.1.0 of this extension does
+not take part in it. With either of them, let this function handle the signals in `src/index.ts`, and no other. Add this to the end of `src/index.ts`:
 
 ```typescript
 async function shutdown(): Promise<void> {
@@ -229,7 +232,7 @@ process.on('SIGINT', shutdown);
 The order matters: `app.stop()` disconnects the database first, so everything that may still use it has to end before that.
 Have only one such function. If there are two, the faster one ends the process while the other still waits. With the socket
 or queue extension as well, take
-[the function for all of them](https://github.com/taxi-tabby/express.js-kusto-ext-queue#older-cores).
+[the function for all of them](https://github.com/taxi-tabby/express.js-kusto-ext-queue#older-versions).
 
 ## Several instances
 
