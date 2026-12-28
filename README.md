@@ -194,8 +194,10 @@ waiting then lets the running jobs finish instead of aborting them.
 any had to be aborted.
 
 The grace is `SHUTDOWN_DRAIN_MS`, or 25 seconds, the same as for `app.drain()`, and the two wait at the same
-time. Keep it a few seconds below what your platform allows between SIGTERM and SIGKILL: Kubernetes waits
-30 seconds, but `docker stop` only 10.
+time. Up to 13 seconds can
+follow it with `app.shutdown()`, for the extensions, the database and the logs. Keep the sum below what your platform
+allows between SIGTERM and SIGKILL: Kubernetes waits 30 seconds, so `SHUTDOWN_DRAIN_MS=15000` fits, but `docker stop`
+only 10.
 
 A job that takes minutes will not finish in that time. Let it leave at a safe point:
 
