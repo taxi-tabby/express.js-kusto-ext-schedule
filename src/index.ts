@@ -19,6 +19,7 @@ export type {
     KustoExtension,
     KustoRouterContext,
     KustoExtensionInitContext,
+    KustoExtensionShutdownContext,
     KustoExtensionBuildContext,
     KustoLog,
 } from './types';

@@ -65,6 +65,27 @@ describe.each([
         expect(job.runs.map((r) => r.trigger)).toEqual(['start']);
     });
 
+    test('onShutdown waits for a running job, and aborts it after the grace', async () => {
+        const job = controlledRun();
+        const { ext, log, listen } = await boot(expressPackage, { run: job.run, runOnStart: true });
+        const server = await listen();
+        server.close();
+        let ended = false;
+        const context = { graceMs: 5000, drained: Promise.resolve(true), log };
+        const done = Promise.resolve(ext.onShutdown!(context)).then(() => (ended = true));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(ended).toBe(false);
+        job.runs[0].finish();
+        await done;
+
+        const second = controlledRun();
+        const other = await boot(expressPackage, { run: second.run, runOnStart: true });
+        await other.listen();
+        second.runs[0].context.signal.addEventListener('abort', () => second.runs[0].finish());
+        await other.ext.onShutdown!({ ...context, graceMs: 50 });
+        expect(second.runs[0].context.signal.aborted).toBe(true);
+    });
+
     test('app.listen still takes a callback, returns the server and serves the app', async () => {
         const { app } = await boot(expressPackage);
         app.get('/', (_req: unknown, res: http.ServerResponse) => res.end('hello'));

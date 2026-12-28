@@ -55,26 +55,14 @@ connection keeps the build from ending.
 
 ### 3. Wait for running jobs when the server stops
 
-The framework installs no signal handlers. Add this to the end of `src/index.ts`:
+With core 0.7.0 or later there is nothing to add if your `src/index.ts` calls `app.shutdown()` when it gets a stop signal, as
+in every project created since then. It waits for your jobs, together with the running requests and all other extensions, and
+disconnects the database last. In development (`NODE_ENV=development`) that file ends at once instead.
 
-```typescript
-async function shutdown(): Promise<void> {
-    // Imported here and not at the top, so that `.env` has been loaded before the file is evaluated.
-    const { default: jobs } = await import('./app/extensions/schedule');
-    await Promise.all([jobs.stop(), app.drain()]);
-    await app.stop();
-    process.exit(0);
-}
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
-```
+If `src/index.ts` was made by an older version, replace its shutdown function, or add
+[the current one](https://github.com/taxi-tabby/express.js-kusto/blob/main/docs/01-core-architecture.md#서버-수명-keep-alive-와-종료-드레인).
 
-The order matters: `app.stop()` disconnects the database first, so everything that may still use it has to
-end before that. See [Shutdown](#shutdown).
-
-Have only one such function. If there are two, the faster one ends the process while the other still waits for your
-jobs. So if your project already handles `SIGTERM`, for example as the framework's docs show, change that code instead
-of adding this. If you use `@expressjs-kusto/socket`, take [the function for both](#with-expressjs-kustosocket).
+With core 0.6 or earlier see [Older cores](#older-cores).
 
 ## Jobs
 
@@ -219,23 +207,18 @@ async run({ isStopping }) {
 }
 ```
 
-If you leave out step 3 of the setup, closing the server still stops the timers, but nothing waits for running
-jobs, and `app.stop()` takes the database away from them. So does `app.restart()`: call `jobs.stop()` before it.
+Without step 3 of the setup, closing the server still stops the timers, but nothing waits for running jobs, and
+`app.stop()` takes the database away from them. So does `app.restart()`: call `jobs.stop()` before it.
 
-### With `@expressjs-kusto/socket`
+### Older cores
 
-The [WebSocket extension](https://github.com/taxi-tabby/express.js-kusto-ext-socket) needs some time at the end too. This
-function waits for both. Use it instead of the one in step 3 and the one in the README of that extension:
+Core 0.6 and earlier installs no signal handlers and has no `app.shutdown()`. Add this to the end of `src/index.ts`:
 
 ```typescript
 async function shutdown(): Promise<void> {
-    // Imported here and not at the top, so that `.env` has been loaded before the files are evaluated.
+    // Imported here and not at the top, so that `.env` has been loaded before the file is evaluated.
     const { default: jobs } = await import('./app/extensions/schedule');
-    const { default: sockets } = await import('./app/extensions/socket');
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     await Promise.all([jobs.stop(), app.drain()]);
-    while (sockets.clientCount > 0) await wait(100);
-    await wait(1000); // for async `close` handlers that still need the database
     await app.stop();
     process.exit(0);
 }
@@ -243,8 +226,10 @@ process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 ```
 
-With [`@expressjs-kusto/queue`](https://github.com/taxi-tabby/express.js-kusto-ext-queue) as well, take
-[the function for all three](https://github.com/taxi-tabby/express.js-kusto-ext-queue#with-other-extensions).
+The order matters: `app.stop()` disconnects the database first, so everything that may still use it has to end before that.
+Have only one such function. If there are two, the faster one ends the process while the other still waits. With the socket
+or queue extension as well, take
+[the function for all of them](https://github.com/taxi-tabby/express.js-kusto-ext-queue#older-cores).
 
 ## Several instances
 
